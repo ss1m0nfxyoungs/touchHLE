@@ -16,7 +16,7 @@ use crate::frameworks::core_foundation::cf_string::{
     CFStringRef,
 };
 use crate::frameworks::foundation::ns_string::{
-    get_static_str, to_rust_string, NSUTF8StringEncoding,
+    from_rust_string, get_static_str, to_rust_string, NSUTF8StringEncoding,
 };
 use crate::frameworks::foundation::NSUInteger;
 use crate::mem::{ConstPtr, MutPtr, Ptr};
@@ -194,7 +194,45 @@ fn CFURLHasDirectoryPath(env: &mut Environment, url: CFURLRef) -> bool {
         || msg![env; last isEqual:(get_static_str(env, ".."))]
 }
 
+fn CFURLCreateStringByAddingPercentEscapes(
+    env: &mut Environment,
+    _allocator: CFAllocatorRef,
+    original: CFStringRef,
+    leave_unescaped: CFStringRef,
+    also_escape: CFStringRef,
+    _encoding: CFStringEncoding, // TODO: only UTF-8 is handled
+) -> CFStringRef {
+    if original.is_null() {
+        return Ptr::null();
+    }
+    let original = to_rust_string(env, original).to_string();
+    let keep = if leave_unescaped.is_null() {
+        String::new()
+    } else {
+        to_rust_string(env, leave_unescaped).to_string()
+    };
+    let force = if also_escape.is_null() {
+        String::new()
+    } else {
+        to_rust_string(env, also_escape).to_string()
+    };
+    let mut out = String::new();
+    for c in original.chars() {
+        let legal = c.is_ascii_alphanumeric() || "-_.~!*'();:@&=+$,/?#[]".contains(c);
+        if keep.contains(c) || (legal && !force.contains(c)) {
+            out.push(c);
+        } else {
+            let mut buf = [0u8; 4];
+            for b in c.encode_utf8(&mut buf).bytes() {
+                out.push_str(&format!("%{:02X}", b));
+            }
+        }
+    }
+    from_rust_string(env, out)
+}
+
 pub const FUNCTIONS: FunctionExports = &[
+    export_c_func!(CFURLCreateStringByAddingPercentEscapes(_, _, _, _, _)),
     export_c_func!(CFURLGetFileSystemRepresentation(_, _, _, _)),
     export_c_func!(CFURLCreateFromFileSystemRepresentation(_, _, _, _)),
     export_c_func!(CFURLCreateWithBytes(_, _, _, _, _)),
