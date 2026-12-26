@@ -65,6 +65,11 @@ pub const CLASSES: ClassExports = objc_classes! {
 
 @implementation NSBundle: NSObject
 
++ (id)bundleWithPath:(id)_path {
+    // TODO: only the main bundle is supported
+    msg_class![env; NSBundle mainBundle]
+}
+
 + (id)mainBundle {
     if let Some(bundle) = env.framework_state.foundation.ns_bundle.main_bundle {
         bundle

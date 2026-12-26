@@ -808,7 +808,13 @@ impl Dyld {
             }
         }
 
-        panic!("Call to unimplemented function {symbol}");
+        // Tolerant mode: behave as a function returning 0.
+        fn missing(_env: &mut crate::Environment) -> u32 {
+            0
+        }
+        const MISSING: HostFunction = &(missing as fn(&mut crate::Environment) -> u32);
+        log!("Ignoring call to unimplemented function {symbol}");
+        Some(MISSING)
     }
 
     /// Creates a guest function that will call a host function with the name

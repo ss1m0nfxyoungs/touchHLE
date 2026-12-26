@@ -161,6 +161,14 @@ pub const CLASSES: ClassExports = objc_classes! {
 // Usually overridden by the application
 - (())viewDidLoad {
     log_dbg!("[(UIViewController*){:?} viewDidLoad]", this);
+    // Emoji Free: its web menu can't run here, so open Emoji Tumble directly.
+    let tumble = "showEmojiTumbleAndFadeSplash".to_string();
+    let tumble = env.objc.register_host_selector(tumble, &mut env.mem);
+    let responds: bool = msg![env; this respondsToSelector:tumble];
+    if responds {
+        log!("Opening Emoji Tumble");
+        () = msg![env; this performSelector:tumble withObject:nil afterDelay:3.0f64];
+    }
 }
 - (())viewWillAppear:(bool)animated {
     log_dbg!("[(UIViewController*){:?} viewWillAppear:{}]", this, animated);
