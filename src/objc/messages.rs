@@ -177,6 +177,15 @@ fn objc_msgSend_inner(
     tolerate_type_mismatch: bool,
     skip_initialize: bool,
 ) {
+    // Emoji Free: its server is gone, so open Emoji Tumble instead of the
+    // "no connection" screen.
+    let selector = if selector.as_str(&env.mem) == "showNoConnectionView" {
+        log!("Opening Emoji Tumble");
+        let tumble = "showEmojiTumbleAndFadeSplash".to_string();
+        env.objc.register_host_selector(tumble, &mut env.mem)
+    } else {
+        selector
+    };
     log_dbg!(
         "Dispatching {} for {:?}",
         selector.as_str(&env.mem),
